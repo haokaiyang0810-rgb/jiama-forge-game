@@ -1,0 +1,30 @@
+name: Game site monitor
+
+on:
+  schedule:
+    # Run every five minutes, offset from the busiest top-of-hour minute.
+    - cron: '4/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the public game page
+        shell: bash
+        run: |
+          page='https://haokaiyang0810-rgb.github.io/jiama-forge-game/'
+          status="$(curl --silent --show-error --location --output /tmp/game-page.html --write-out '%{http_code}' --max-time 30 "$page")"
+          if [ "$status" != '200' ]; then
+            echo "Game page returned HTTP $status"
+            exit 1
+          fi
+          if ! grep --fixed-strings --quiet '<title>甲马降魔录' /tmp/game-page.html; then
+            echo 'Game page responded, but the expected title was missing.'
+            exit 1
+          fi
+          echo "Game page is up (HTTP $status)."
